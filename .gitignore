@@ -1,0 +1,43 @@
+# Environments & Secrets
+.env
+.env.*
+!.env.example
+
+# SQLite databases & backups
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.bak
+*.dump
+
+# Python & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+.vite/
+npm-debug.log*
+
+# Logs, OS & IDE
+*.log
+logs/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
