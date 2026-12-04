@@ -145,7 +145,9 @@ export default function Layer2AuthorizationPanel({
           <article className="status-card tone-info">
             <span className="card-title">Single-Order Cap</span>
             <div className="card-value">
-              {policy ? `${(policy.max_single_order_equity_pct * 100).toFixed(1)}%` : "2.0%"}
+              {typeof policy?.max_single_order_equity_pct === "number"
+                ? `${(policy.max_single_order_equity_pct * 100).toFixed(1)}%`
+                : "2.0%"}
             </div>
             <p className="card-detail">Max order notional of portfolio equity</p>
           </article>
@@ -163,7 +165,9 @@ export default function Layer2AuthorizationPanel({
             </div>
             <p className="card-detail">
               Slippage max:{" "}
-              {policy ? `${(policy.max_allowed_slippage * 100).toFixed(1)}%` : "2.0%"}
+              {typeof policy?.max_allowed_slippage === "number"
+                ? `${(policy.max_allowed_slippage * 100).toFixed(1)}%`
+                : "2.0%"}
             </p>
           </article>
           <article
@@ -176,7 +180,7 @@ export default function Layer2AuthorizationPanel({
                 ? agentVolumes
                     .map(
                       (v) =>
-                        `${v.agent_id}: $${v.rolling_24h_volume.toLocaleString()}`
+                        `${v.agent_id}: $${Number(v.rolling_24h_volume ?? 0).toLocaleString()}`
                     )
                     .join(" · ")
                 : "No 24h executed volume yet"}
@@ -347,8 +351,8 @@ export default function Layer2AuthorizationPanel({
                         <code>{item.agent_id}</code> · {item.asset}
                       </td>
                       <td>
-                        <span className={`side-tag side-${item.side.toLowerCase()}`}>
-                          {item.side}
+                        <span className={`side-tag side-${String(item.side || "buy").toLowerCase()}`}>
+                          {item.side || "BUY"}
                         </span>{" "}
                         {item.qty}
                       </td>
@@ -380,7 +384,7 @@ export default function Layer2AuthorizationPanel({
                             slipChk?.passed ? "status-executed" : "status-rejected"
                           }`}
                         >
-                          {(item.max_slippage * 100).toFixed(2)}%
+                          {(Number(item.max_slippage ?? 0) * 100).toFixed(2)}%
                         </span>
                       </td>
                       <td>
@@ -491,7 +495,7 @@ export default function Layer2AuthorizationPanel({
                         {tx.status}
                       </span>
                     </td>
-                    <td>${tx.rolling_24h_volume_after.toLocaleString()}</td>
+                    <td>${Number(tx.rolling_24h_volume_after ?? 0).toLocaleString()}</td>
                     <td className="reason-cell">{tx.reason}</td>
                   </tr>
                 ))}

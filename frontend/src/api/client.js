@@ -1,4 +1,8 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+export function normalizeApiBaseUrl(rawUrl = "") {
+  return String(rawUrl || "").trim().replace(/\/+$/, "");
+}
+
+const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 export async function fetchHealthStatus(signal) {
   const response = await fetch(`${API_BASE_URL}/api/health`, {
@@ -9,12 +13,17 @@ export async function fetchHealthStatus(signal) {
 
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
+    const hasStructuredHealth = typeof payload?.status === "string";
+    const reason =
+      typeof payload?.detail === "string" && payload.detail.trim()
+        ? ` (${payload.detail.trim()})`
+        : "";
     const detail =
       payload?.status === "degraded"
         ? "Backend reported degraded SQLite health."
-        : `Backend health check failed with HTTP ${response.status}.`;
+        : `Backend health check failed with HTTP ${response.status}${reason}.`;
     const error = new Error(detail);
-    error.payload = payload;
+    error.payload = hasStructuredHealth ? payload : null;
     error.statusCode = response.status;
     throw error;
   }

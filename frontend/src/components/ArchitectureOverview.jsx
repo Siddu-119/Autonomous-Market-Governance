@@ -41,7 +41,7 @@ export default function ArchitectureOverview({
           ? "Complete"
           : error
             ? "Unavailable"
-            : health
+            : health?.status
               ? "Degraded"
               : "Checking...",
       evidence: db?.connected
@@ -84,11 +84,12 @@ export default function ArchitectureOverview({
       description:
         "Strict TradeIntent schema, Cognition–Custody Separation, SHA-256 payload digest binding, and AML velocity caps.",
       status: resolveStatus(layer2Policies !== null, "layer2_intents"),
-      evidence: layer2Policies?.policy
-        ? `Max single order: ${(layer2Policies.policy.max_single_order_equity_pct * 100).toFixed(1)}%`
-        : tables.has("layer2_intents")
-          ? "SQLite layer2_intents ready"
-          : "Awaiting /api/governance/policies",
+      evidence:
+        typeof layer2Policies?.policy?.max_single_order_equity_pct === "number"
+          ? `Max single order: ${(layer2Policies.policy.max_single_order_equity_pct * 100).toFixed(1)}%`
+          : tables.has("layer2_intents")
+            ? "SQLite layer2_intents ready"
+            : "Awaiting /api/governance/policies",
     },
     {
       id: "layer3",

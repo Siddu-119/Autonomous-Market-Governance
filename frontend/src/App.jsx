@@ -52,7 +52,41 @@ const DEFAULT_CONFIG = {
   stress_scenario: "none",
 };
 
-export default function App() {
+class DashboardErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { renderError: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { renderError: error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error("Dashboard render error boundary caught:", error, info);
+  }
+
+  render() {
+    if (this.state.renderError) {
+      return (
+        <div className="app-shell">
+          <div className="workspace-main">
+            <main className="workspace-content">
+              <div className="alert-banner alert-error" role="alert">
+                <strong>Dashboard Render Error:</strong>{" "}
+                {this.state.renderError?.message ||
+                  "An unexpected UI rendering error occurred."}
+              </div>
+            </main>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppContent() {
   const [selectedSection, setSelectedSection] = useState("overview");
   const [health, setHealth] = useState(null);
   const [error, setError] = useState(null);
@@ -114,7 +148,7 @@ export default function App() {
       if (err.name === "AbortError") {
         return;
       }
-      setHealth(err.payload || null);
+      setHealth(typeof err.payload?.status === "string" ? err.payload : null);
       setError(err.message || "Unable to reach backend service.");
       setLastChecked(new Date().toISOString());
     } finally {
@@ -625,5 +659,13 @@ export default function App() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <DashboardErrorBoundary>
+      <AppContent />
+    </DashboardErrorBoundary>
   );
 }

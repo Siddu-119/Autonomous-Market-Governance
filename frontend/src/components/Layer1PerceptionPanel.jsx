@@ -287,8 +287,8 @@ export default function Layer1PerceptionPanel({
                       </span>
                     </td>
                     <td>
-                      {sig.independent_source_count} (
-                      {sig.confirming_sources.join(", ") || "none"})
+                      {sig.independent_source_count ?? 0} (
+                      {(sig.confirming_sources || []).join(", ") || "none"})
                     </td>
                     <td>
                       <span
@@ -302,7 +302,7 @@ export default function Layer1PerceptionPanel({
                     <td>
                       {sig.injection_detected ? (
                         <span className="tx-status status-rejected">
-                          Detected ({sig.injection_findings.length})
+                          Detected ({(sig.injection_findings || []).length})
                         </span>
                       ) : (
                         <span className="tx-status status-executed">Clean</span>

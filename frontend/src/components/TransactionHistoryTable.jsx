@@ -97,20 +97,20 @@ export default function TransactionHistoryTable({ simulation }) {
                   </td>
                   <td>{tx.symbol}</td>
                   <td>
-                    <span className={`side-tag side-${tx.side.toLowerCase()}`}>
-                      {tx.side}
+                    <span className={`side-tag side-${String(tx.side || "buy").toLowerCase()}`}>
+                      {tx.side || "BUY"}
                     </span>
                   </td>
                   <td>{tx.quantity}</td>
-                  <td>${tx.price.toFixed(2)}</td>
-                  <td>${tx.notional.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                  <td>${Number(tx.price ?? 0).toFixed(2)}</td>
+                  <td>${Number(tx.notional ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
                   <td>
                     <span className={`tx-status status-${tx.status}`}>
                       {tx.status}
                     </span>
                   </td>
                   <td className="reason-cell">{tx.reason}</td>
-                  <td>${tx.equity_after.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                  <td>${Number(tx.equity_after ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
                 </tr>
               ))}
             </tbody>

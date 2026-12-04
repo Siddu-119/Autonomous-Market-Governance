@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import StatusCards from "../components/StatusCards";
+import { normalizeApiBaseUrl } from "../api/client";
 
 const mockHealthyResponse = {
   status: "ok",
@@ -1965,5 +1967,247 @@ describe("App Dashboard Shell & Simulation Workspace", () => {
     expect(normalTable).toHaveTextContent("Governance Fast-Path Latency (Mean of Rep-Level p95)");
     expect(screen.getByTestId("research-interpretation-box")).toHaveTextContent("62.5% false-negative rate");
     expect(screen.getByTestId("research-interpretation-box")).toHaveTextContent("57.91%–78.13%");
+  });
+
+  it("recovers cleanly without black-screen crash when /api/health and endpoints return 404 JSON {detail: 'Not Found'}", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => ({
+      ok: false,
+      status: 404,
+      json: async () => ({ detail: "Not Found" }),
+    }));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Backend health check failed with HTTP 404 (Not Found)."
+      );
+    });
+
+    expect(screen.getByText("Backend Unreachable")).toBeInTheDocument();
+    expect(screen.getByText("OFFLINE")).toBeInTheDocument();
+    expect(screen.getByTestId("health-json")).toHaveTextContent("unreachable");
+  });
+
+  it("renders StatusCards safely even if passed a malformed health object without status", () => {
+    render(
+      <StatusCards
+        health={{ detail: "Not Found" }}
+        error="Backend health check failed with HTTP 404 (Not Found)."
+        lastChecked="2026-12-04T16:00:00Z"
+      />
+    );
+
+    expect(screen.getByText("OFFLINE")).toBeInTheDocument();
+    expect(
+      screen.getByText("Backend health check failed with HTTP 404 (Not Found).")
+    ).toBeInTheDocument();
+  });
+
+  it("handles empty database state and sparse optional fields across panels without crashing", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/health")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: "ok",
+            database: { connected: true, schema_version: "0.1.0", initialized_tables: [] },
+          }),
+        };
+      }
+      if (target.includes("/api/simulation/status")) {
+        return { ok: true, status: 200, json: async () => mockIdleSimStatus };
+      }
+      if (target.includes("/api/governance/signals")) {
+        return { ok: true, status: 200, json: async () => ({ total: 0, signals: [] }) };
+      }
+      if (target.includes("/api/governance/quarantine")) {
+        return { ok: true, status: 200, json: async () => ({ active_count: 0, expired_count: 0, items: [] }) };
+      }
+      if (target.includes("/api/governance/policies")) {
+        return { ok: true, status: 200, json: async () => ({ policy: {}, agent_volumes: [] }) };
+      }
+      if (target.includes("/api/governance/intents")) {
+        return { ok: true, status: 200, json: async () => ({ total: 0, intents: [] }) };
+      }
+      if (target.includes("/api/governance/transactions")) {
+        return { ok: true, status: 200, json: async () => ({ total: 0, transactions: [] }) };
+      }
+      if (target.includes("/api/governance/interlocks/events")) {
+        return { ok: true, status: 200, json: async () => ({ total: 0, events: [], fanout_logs: [] }) };
+      }
+      if (target.includes("/api/governance/interlocks")) {
+        return { ok: true, status: 200, json: async () => ({ status: {}, blocked_orders_count: 0 }) };
+      }
+      if (target.includes("/api/governance/agents/status")) {
+        return { ok: true, status: 200, json: async () => ({ halted_count: 0, agents: [] }) };
+      }
+      if (target.includes("/api/governance/audit/summary")) {
+        return { ok: true, status: 200, json: async () => ({ total_records: 0 }) };
+      }
+      if (target.includes("/api/governance/audit")) {
+        return { ok: true, status: 200, json: async () => ({ total: 0, records: [] }) };
+      }
+      if (target.includes("/api/experiments")) {
+        return { ok: true, status: 200, json: async () => ({ total: 0, experiments: [] }) };
+      }
+      return { ok: false, status: 404, json: async () => ({ detail: "Not Found" }) };
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText("OK")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Backend Connected")).toBeInTheDocument();
+    expect(screen.getByTestId("simulation-status-badge")).toHaveTextContent("Status: IDLE");
+    expect(screen.getByText(/Runs in SQLite: 0/i)).toBeInTheDocument();
+    expect(screen.getByText(/No signals ingested yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/No agents registered yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/No interlock events recorded yet/i)).toBeInTheDocument();
+  });
+
+  it("normalizes VITE_API_BASE_URL to avoid trailing slash double-slash API routes", () => {
+    expect(normalizeApiBaseUrl("https://amg-backend-n56g.onrender.com/")).toBe(
+      "https://amg-backend-n56g.onrender.com"
+    );
+    expect(normalizeApiBaseUrl("  https://amg-backend-n56g.onrender.com///  ")).toBe(
+      "https://amg-backend-n56g.onrender.com"
+    );
+    expect(normalizeApiBaseUrl("")).toBe("");
+    expect(normalizeApiBaseUrl(undefined)).toBe("");
+  });
+
+  it("renders sparse row payloads with missing optional fields and allows tab navigation after API errors", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      const target = String(url);
+      if (target.includes("/api/health")) {
+        return {
+          ok: false,
+          status: 503,
+          json: async () => ({
+            status: "degraded",
+            database: { connected: false },
+          }),
+        };
+      }
+      if (target.includes("/api/governance/signals")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 1,
+            signals: [
+              {
+                signal_id: "sig-sparse",
+                source_domain: "reuters.com",
+                canonical_upstream_id: "wire-1",
+                event_key: "SIM-ALPHA",
+                direction: "up",
+                hash_verified: true,
+                verification_status: "verified",
+                trading_eligible: true,
+                injection_detected: true,
+                sanitized_content: "Clean summary",
+              },
+            ],
+          }),
+        };
+      }
+      if (target.includes("/api/governance/quarantine")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ active_count: 0, expired_count: 0, items: [] }),
+        };
+      }
+      if (target.includes("/api/governance/policies")) {
+        return { ok: true, status: 200, json: async () => ({ policy: {}, agent_volumes: [] }) };
+      }
+      if (target.includes("/api/governance/intents")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 1,
+            intents: [
+              {
+                intent_id: "int-sparse",
+                agent_id: "governed_baseline",
+                asset: "SIM-ALPHA",
+                qty: 10,
+                intent_digest: "abcdef1234567890",
+                status: "approved",
+              },
+            ],
+          }),
+        };
+      }
+      if (target.includes("/api/governance/transactions")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 1,
+            transactions: [
+              {
+                execution_id: "exec-sparse",
+                agent_id: "governed_baseline",
+                asset: "SIM-ALPHA",
+                qty: 10,
+                digest_matched: true,
+                status: "executed",
+                reason: "Executed",
+              },
+            ],
+          }),
+        };
+      }
+      if (target.includes("/api/governance/interlocks/events")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 1,
+            events: [
+              { event_id: "ev-sparse", event_type: "TEST", severity: "info", reason: "Sparse event" },
+            ],
+            fanout_logs: [
+              { id: "fan-sparse", sender_id: "agent-a", allowed: true, reason: "OK" },
+            ],
+          }),
+        };
+      }
+      if (target.includes("/api/governance/interlocks")) {
+        return { ok: true, status: 200, json: async () => ({ status: {}, blocked_orders_count: 0 }) };
+      }
+      if (target.includes("/api/governance/agents/status")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            halted_count: 0,
+            agents: [{ agent_id: "governed_baseline", status: "ACTIVE" }],
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({ detail: "Not Found" }) };
+    });
+
+    render(<App />);
+    const user = userEvent.setup();
+
+    await waitFor(() => {
+      expect(screen.getByText("DEGRADED")).toBeInTheDocument();
+      expect(screen.getByText("Detected (0)")).toBeInTheDocument();
+      expect(screen.getByText("Sparse event")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("degraded SQLite health");
+    expect(screen.getByText("Clean summary")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Experimental Evaluation/i }));
+    expect(screen.getByRole("heading", { name: /Experimental Evaluation/i })).toBeInTheDocument();
   });
 });

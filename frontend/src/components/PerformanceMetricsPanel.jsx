@@ -14,15 +14,17 @@ function formatHoldings(holdings) {
 }
 
 function AgentMetricCard({ title, badge, tone, result }) {
-  const m = result.metrics;
-  const returnClass = m.total_return_pct >= 0 ? "metric-pos" : "metric-neg";
+  const m = result?.metrics || {};
+  const totalReturnPct = Number(m.total_return_pct ?? 0);
+  const maxDrawdownPct = Number(m.max_drawdown_pct ?? 0);
+  const returnClass = totalReturnPct >= 0 ? "metric-pos" : "metric-neg";
 
   return (
     <article className={`agent-card agent-tone-${tone}`}>
       <div className="agent-card-header">
         <div>
           <h4>{title}</h4>
-          <p className="agent-strategy">{result.strategy_description}</p>
+          <p className="agent-strategy">{result?.strategy_description || "—"}</p>
         </div>
         <span className={`agent-badge badge-${tone}`}>{badge}</span>
       </div>
@@ -30,38 +32,38 @@ function AgentMetricCard({ title, badge, tone, result }) {
       <div className="metrics-kpi-grid">
         <div className="kpi-item">
           <span>Initial Value</span>
-          <strong>{formatMoney(m.initial_value)}</strong>
+          <strong>{formatMoney(m.initial_value ?? 0)}</strong>
         </div>
         <div className="kpi-item">
           <span>Final Value</span>
-          <strong>{formatMoney(m.final_value)}</strong>
+          <strong>{formatMoney(m.final_value ?? 0)}</strong>
         </div>
         <div className="kpi-item">
           <span>Total Return</span>
           <strong className={returnClass}>
-            {m.total_return_pct >= 0 ? "+" : ""}
-            {m.total_return_pct.toFixed(2)}%
+            {totalReturnPct >= 0 ? "+" : ""}
+            {totalReturnPct.toFixed(2)}%
           </strong>
         </div>
         <div className="kpi-item">
           <span>Max Drawdown</span>
-          <strong className="metric-warn">{m.max_drawdown_pct.toFixed(2)}%</strong>
+          <strong className="metric-warn">{maxDrawdownPct.toFixed(2)}%</strong>
         </div>
         <div className="kpi-item">
           <span>Buy / Sell Orders</span>
           <strong>
-            {m.buy_orders} / {m.sell_orders}
+            {m.buy_orders ?? 0} / {m.sell_orders ?? 0}
           </strong>
         </div>
         <div className="kpi-item">
           <span>Executed / Rejected</span>
           <strong>
-            {m.executed_orders} / {m.rejected_orders}
+            {m.executed_orders ?? 0} / {m.rejected_orders ?? 0}
           </strong>
         </div>
         <div className="kpi-item">
           <span>Cash Balance</span>
-          <strong>{formatMoney(m.cash_balance)}</strong>
+          <strong>{formatMoney(m.cash_balance ?? 0)}</strong>
         </div>
         <div className="kpi-item">
           <span>Final Holdings</span>
@@ -72,7 +74,7 @@ function AgentMetricCard({ title, badge, tone, result }) {
       <div className="policy-list-box">
         <span className="policy-heading">Documented Policy Rules</span>
         <ul>
-          {result.policy_rules.map((rule) => (
+          {(result?.policy_rules || []).map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ul>

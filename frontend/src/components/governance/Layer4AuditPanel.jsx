@@ -38,10 +38,10 @@ export default function Layer4AuditPanel({
     if (!q) return records;
     return records.filter(
       (r) =>
-        r.record_id.toLowerCase().includes(q) ||
+        (r.record_id || "").toLowerCase().includes(q) ||
         (r.agent_id || "").toLowerCase().includes(q) ||
         (r.asset || "").toLowerCase().includes(q) ||
-        r.decision_outcome.toLowerCase().includes(q) ||
+        (r.decision_outcome || "").toLowerCase().includes(q) ||
         (r.simulation_run_id || "").toLowerCase().includes(q)
     );
   }, [records, searchText]);
@@ -367,7 +367,7 @@ export default function Layer4AuditPanel({
                 </span>
                 <span className="layer-status">
                   Record <code>{explanation.record_id}</code> · Render:{" "}
-                  {explanation.explanation_latency_ms.toFixed(3)} ms
+                  {Number(explanation.explanation_latency_ms ?? 0).toFixed(3)} ms
                 </span>
               </div>
               <p style={{ marginBottom: "0.75rem", color: "#e2e8f0" }}>
@@ -375,7 +375,7 @@ export default function Layer4AuditPanel({
               </p>
 
               <div className="preset-buttons" style={{ marginBottom: "0.75rem" }}>
-                {explanation.epistemic_badges.map((badge) => (
+                {(explanation.epistemic_badges || []).map((badge) => (
                   <span key={badge} className="badge-outline">
                     {badge}
                   </span>

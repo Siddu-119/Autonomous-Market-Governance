@@ -231,9 +231,9 @@ export default function Layer3InterlocksPanel({
                         {ag.status}
                       </span>
                     </td>
-                    <td>{ag.unrealized_drawdown_pct.toFixed(2)}%</td>
-                    <td>${ag.unrealized_pnl.toLocaleString()}</td>
-                    <td>${ag.realized_pnl.toLocaleString()}</td>
+                    <td>{Number(ag.unrealized_drawdown_pct ?? 0).toFixed(2)}%</td>
+                    <td>${Number(ag.unrealized_pnl ?? 0).toLocaleString()}</td>
+                    <td>${Number(ag.realized_pnl ?? 0).toLocaleString()}</td>
                     <td>
                       {Object.keys(ag.holdings_preserved || {}).length
                         ? Object.entries(ag.holdings_preserved)
@@ -350,7 +350,7 @@ export default function Layer3InterlocksPanel({
                         </span>
                       </td>
                       <td>{ev.agent_id || "global"}</td>
-                      <td>{ev.latency_ms.toFixed(3)} ms</td>
+                      <td>{Number(ev.latency_ms ?? 0).toFixed(3)} ms</td>
                       <td className="reason-cell">{ev.reason}</td>
                     </tr>
                   ))}
@@ -387,7 +387,7 @@ export default function Layer3InterlocksPanel({
                       <td>
                         <code>{log.sender_id}</code>
                       </td>
-                      <td>{log.recipients.join(", ")}</td>
+                      <td>{(log.recipients || []).join(", ")}</td>
                       <td>
                         <span
                           className={`tx-status ${
